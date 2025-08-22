@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Crédito Grupal</title>
+    <style>
+        :root {
+            --turquesa: #009CDF;
+            --turquesa-oscuro: #007BA7;
+            --sombreado: #f0f0f0;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 2rem;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .header-container2 {
+            max-height: 400px;
+            max-width: 200px; /* Ajusta este valor si tu logo es más ancho */
+            align-items: center;
+            object-fit: contain;
+        }
+
+        .header-container h1 {
+            color: var(--turquesa-oscuro);
+            font-size: 2.5rem;
+            margin: 0;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem 2rem;
+            align-items: center;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--turquesa);
+            box-shadow: 0 0 5px rgba(0, 157, 223, 0.3);
+        }
+        
+        /* Estilo para campos sombreados y de solo lectura */
+        .readonly-field {
+            background-color: var(--sombreado);
+            cursor: not-allowed;
+            color: #777;
+        }
+        
+        /* Ajuste para el select, ya que readonly no lo deshabilita visualmente */
+        #creditType.readonly-field {
+            cursor: pointer;
+            pointer-events: auto; /* Permite el clic para cambiar la tasa */
+        }
+        #creditType.readonly-field[disabled] {
+             cursor: not-allowed;
+             pointer-events: none;
+        }
+
+
+        .action-area {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-top: 1.5rem;
+        }
+
+        .action-area button {
+            background-color: var(--turquesa);
+            color: white;
+            border: none;
+            padding: 1rem 2.5rem;
+            border-radius: 6px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .action-area button:hover {
+            background-color: var(--turquesa-oscuro);
+            transform: translateY(-2px);
+        }
+
+        #amortizationTable {
+            margin-top: 2rem;
+            overflow-x: auto;
+            display: none; /* Oculto por defecto */
+        }
+        
+        #amortizationTable.visible {
+            display: block;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        table thead {
+            background-color: var(--turquesa);
+            color: white;
+        }
+
+        table th,
+        table td {
+            padding: 1rem;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+
+        table th {
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        table tbody tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        .summary-box {
+            margin-top: 2rem;
+            border: 1px solid var(--turquesa-oscuro);
+            border-radius: 8px;
+            padding: 1.5rem;
+            background-color: var(--sombreado);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .summary-box h3 {
+            color: var(--turquesa-oscuro);
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.1rem;
+            padding: 0.5rem 0;
+            border-bottom: 1px dashed #ccc;
+        }
+
+        .summary-item:last-child {
+            border-bottom: none;
+        }
+
+        .summary-label {
+            font-weight: bold;
+        }
+
+        .summary-value {
+            color: var(--turquesa-oscuro);
+            font-weight: bold;
+        }
+
+        .request-button-container {
+            text-align: center;
+            margin-top: 2rem;
+        }
+        
+        .request-button {
+            background-color: #007BFF; /* Un azul para diferenciarlo */
+            color: white;
+            border: none;
+            padding: 1rem 2.5rem;
+            border-radius: 6px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .request-button:hover {
+            background-color: #0056b3;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+<img class= "header-container2" src="https://github.com/MenficksLeon/LarryHO/blob/main/Loko_Pikachu.png?raw=true" alt="Logo KORI" class="logo">
+<div class="header-container">
+    
+    <header class="header-container">
+    
+        <h1>Simulador de Crédito Grupal</h1>
+    </header>
+
+    <main>
+        <form class="form-grid">
+            <div class="form-group">
+                <label for="product">Producto</label>
+                <input type="text" id="product" value="Crédito Grupal" class="readonly-field" readonly>
+            </div>
+            
+            <div class="form-group">
+                <label for="creditType">Tipo de crédito</label>
+                <select id="creditType" onchange="updateRate()">
+                    <option value="Sumaq Warmi">Sumaq Warmi (+13 integrantes)</option>
+                    <option value="Semillero">Semillero (+10 integrantes)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="rate">Tasa</label>
+                <input type="text" id="rate" value="7.89%" class="readonly-field" readonly>
+            </div>
+
+            <div class="form-group">
+                <label for="amount">Monto otorgado (S/)</label>
+                <input type="number" id="amount" value="1000" min="500" max="7500" step="100" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="installments">Número de cuotas</label>
+                <input type="text" id="installments" value="8" class="readonly-field" readonly>
+            </div>
+
+            <div class="form-group">
+                <label for="disbursementDate">Fecha de desembolso</label>
+                <input type="date" id="disbursementDate" required>
+            </div>
+
+            <div class="form-group">
+                <label for="rateType">Tipo de tasa</label>
+                <input type="text" id="rateType" value="TEM" class="readonly-field" readonly>
+            </div>
+
+            <div class="form-group">
+                <label for="paymentFrequency">Periodicidad de pago</label>
+                <input type="text" id="paymentFrequency" value="14 días" class="readonly-field" readonly>
+            </div>
+
+            <div class="action-area">
+                <button type="button" onclick="simulateCredit()">Simular mi crédito</button>
+            </div>
+        </form>
+
+        <div id="amortizationTable" class="hidden">
+            <table>
+                <thead>
+                    <tr>
+                        <th>N° de cuota</th>
+                        <th>Fecha de vencimiento</th>
+                        <th>Capital</th>
+                        <th>Interés</th>
+                        <th>Cuota total</th>
+                        <th>Saldo pendiente</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    </tbody>
+            </table>
+        </div>
+
+        <div id="summaryBox" class="summary-box hidden">
+            <h3>Resumen del Crédito</h3>
+            <div class="summary-item">
+                <span class="summary-label">Monto solicitado:</span>
+                <span id="summaryAmount" class="summary-value"></span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">Total de intereses:</span>
+                <span id="summaryInterest" class="summary-value"></span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">Deuda total:</span>
+                <span id="summaryTotalDebt" class="summary-value"></span>
+            </div>
+        </div>
+        
+        <div id="requestCreditSection" class="request-button-container hidden">
+            <a href="https://forms.office.com/pages/responsepage.aspx?id=MmELuV9IPECkwNRIVSZ5T0JSwtF4IxlErAAl2p7g7zRUNjdMRDE3Skk3TzFUR05DWlBFVlAwV09aWiQlQCN0PWcu&route=shorturl" 
+               class="request-button" 
+               target="_blank">
+                Quiero solicitar mi crédito
+            </a>
+        </div>
+    </main>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Establecer fecha de desembolso por defecto
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = String(today.getMonth() + 1).padStart(2, '0');
+        const day = String(today.getDate()).padStart(2, '0');
+        document.getElementById('disbursementDate').value = `${year}-${month}-${day}`;
+        
+        // Simular con valores por defecto al cargar la página
+        simulateCredit();
+    });
+    
+    function updateRate() {
+        const creditType = document.getElementById('creditType').value;
+        const rateInput = document.getElementById('rate');
+        
+        if (creditType === "Sumaq Warmi") {
+            rateInput.value = "7.89%";
+        } else if (creditType === "Semillero") {
+            rateInput.value = "8.89%";
+        }
+    }
+
+    function isWeekend(date) {
+        const dayOfWeek = date.getDay();
+        return dayOfWeek === 0 || dayOfWeek === 6; // 0 = Domingo, 6 = Sábado
+    }
+
+    function addDays(date, days) {
+        const result = new Date(date);
+        result.setDate(result.getDate() + days);
+        return result;
+    }
+
+    function simulateCredit() {
+        const amount = parseFloat(document.getElementById('amount').value);
+        const ratePercent = parseFloat(document.getElementById('rate').value);
+        const installments = 8;
+        const disbursementDateStr = document.getElementById('disbursementDate').value;
+
+        // Validaciones de monto
+        if (isNaN(amount) || amount < 500 || amount > 7500 || amount % 100 !== 0) {
+            alert("Alerta: ingrese un monto dentro del rango 500 – 7,500 y que sea múltiplo de 100.");
+            return;
+        }
+
+        // Validación de fecha
+        if (!disbursementDateStr) {
+            alert("Por favor, ingrese la fecha de desembolso.");
+            return;
+        }
+
+        let disbursementDate = new Date(disbursementDateStr + 'T00:00:00');
+        if (isWeekend(disbursementDate)) {
+            alert("Alerta: La fecha de desembolso no puede ser un sábado o domingo.");
+            return;
+        }
+
+        // Conversión de TEM a TEQ
+        const tem = ratePercent / 100;
+        const teq = Math.pow(1 + tem, 14 / 30) - 1;
+
+        // Cálculo de la cuota fija (Sistema Francés)
+        const cuotaFija = amount * (teq / (1 - Math.pow(1 + teq, -installments)));
+
+        let tableBody = document.getElementById('tableBody');
+        tableBody.innerHTML = '';
+        
+        let totalInterestPaid = 0;
+        let saldoPendiente = amount;
+
+        for (let i = 1; i <= installments; i++) {
+            const interes = saldoPendiente * teq;
+            let capitalPagado = cuotaFija - interes;
+
+            // Ajuste para la última cuota para evitar errores de decimales
+            if (i === installments) {
+                capitalPagado = saldoPendiente;
+            }
+
+            saldoPendiente -= capitalPagado;
+            totalInterestPaid += interes;
+
+            // Calcular fecha de vencimiento y ajustar si cae en fin de semana
+            let vencimiento = addDays(disbursementDate, 14 * i);
+            while (isWeekend(vencimiento)) {
+                vencimiento = addDays(vencimiento, 1);
+            }
+            const vencimientoStr = vencimiento.toLocaleDateString('es-ES');
+            
+            const cuotaTotal = capitalPagado + interes;
+            const saldoFinal = i === installments ? 0 : Math.max(saldoPendiente, 0);
+
+            const row = tableBody.insertRow();
+            row.innerHTML = `
+                <td>${i}</td>
+                <td>${vencimientoStr}</td>
+                <td>S/ ${capitalPagado.toFixed(2)}</td>
+                <td>S/ ${interes.toFixed(2)}</td>
+                <td>S/ ${cuotaTotal.toFixed(2)}</td>
+                <td>S/ ${saldoFinal.toFixed(2)}</td>
+            `;
+        }
+        
+        // Mostrar la tabla y el resumen
+        document.getElementById('amortizationTable').classList.add('visible');
+        document.getElementById('summaryBox').classList.remove('hidden');
+        document.getElementById('requestCreditSection').classList.remove('hidden');
+        
+        // Actualizar el resumen
+        document.getElementById('summaryAmount').textContent = `S/ ${amount.toFixed(2)}`;
+        document.getElementById('summaryInterest').textContent = `S/ ${totalInterestPaid.toFixed(2)}`;
+        const totalDebt = amount + totalInterestPaid;
+        document.getElementById('summaryTotalDebt').textContent = `S/ ${totalDebt.toFixed(2)}`;
+    }
+</script>
+
+</body>
+</html>
